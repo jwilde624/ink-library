@@ -18,6 +18,10 @@ def clean(s):
 def arr(v):
     try: return json.loads(v) if v else []
     except Exception: return []
+def vol(v):
+    # Volume arrives as a plain string or as a JSON list like '["Cartridge","Sample"]'; Bottle wins over Sample
+    a=arr(v) if str(v or '').startswith('[') else [v or '']
+    return 'B' if 'Bottle' in a else ('S' if 'Sample' in a else '')
 bpath=lambda k: os.path.join(site,'swatches',f'b-{k}.json')
 os.makedirs(os.path.join(site,'swatches'),exist_ok=True)
 B={k:(json.load(open(bpath(k))) if os.path.exists(bpath(k)) else {}) for k in '0123456789abcdef'}
@@ -33,7 +37,7 @@ have={i for k in B for i in B[k]}
 out=[]
 for r in rows:
     out.append([clean(r.get('Name')),clean(r.get('Brand')),''.join(C[c] for c in arr(r.get('Color Category')) if c in C),
-        ''.join(P[p] for p in arr(r.get('Properties')) if p in P),{'Bottle':'B','Sample':'S'}.get(r.get('Volume') or '',''),
+        ''.join(P[p] for p in arr(r.get('Properties')) if p in P),vol(r.get('Volume')),
         (r.get('Purchase Link') or '').strip(),len(arr(r.get('Inkings'))),r['id'] if r['id'] in have else ''])
 data=json.dumps({'updated':today,'inks':out},ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 p=os.path.join(site,'index.html'); h=open(p).read()
